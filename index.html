@@ -1,20 +1,11 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
- <!-- Google tag (gtag.js) -->
-<script src="/consent.js" data-privacy-url="/privacy.html"></script>
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-LVW4PFD557"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'G-LVW4PFD557');
-</script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#FF6B35">
-<meta name="description" content="App bilingüe de terapia del habla para niños. Practica sonidos, trabalenguas y frases en español e inglés con retroalimentación AI.">
+<meta name="description" content="App bilingüe de terapia del habla para niños. Practica sonidos, trabalenguas y frases en español e inglés con retroalimentación al instante.">
+<link rel="canonical" href="https://speakstar-lake.vercel.app/">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="SpeakStar">
@@ -149,13 +140,6 @@
 
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
-//   API KEY - Replace with your Anthropic API key for AI feedback
-//   Get one at: https://console.anthropic.com (free credits available)
-//   Leave as 'sk-ant-YOUR_KEY_HERE' to use offline encouragement messages
-// ═══════════════════════════════════════════════════════════════════════════
-const ANTHROPIC_API_KEY = 'sk-ant-YOUR_KEY_HERE';
-
-// ═══════════════════════════════════════════════════════════════════════════
 //   TRANSLATIONS
 // ═══════════════════════════════════════════════════════════════════════════
 const T = {
@@ -187,7 +171,9 @@ const T = {
     articlesCtaText:'Free articles on speech development',
     articlesCtaLink:'Read articles →',
     srLang:'en-US',
-    aiPrompt:(type,target,spoken,hint)=>`You are a warm speech therapy assistant for children 4-10. The child practicing ${type} attempted: "${target}". Mic heard: "${spoken}". Tip: "${hint}". Be encouraging. Stars: 3=very close, 2=good effort, 1=keep trying. Bias to 2-3.\nRespond ONLY JSON: {"message":"2 short encouraging sentences IN ENGLISH","tip":"one kid-friendly pronunciation tip IN ENGLISH","stars":2,"celebEmoji":"🎉"}`,
+    noSpeechTitle:"I couldn't hear you! 🙉",
+    noSpeechMsg:'Get a little closer to the microphone and try again.',
+    practiceMsg:'Nice practice! You said it without the microphone. 🎤',
   },
   es: {
     appName:'¡HablaEstrella!', tagline:'¡Practica hablar — gana estrellas! ⭐',
@@ -217,7 +203,9 @@ const T = {
     articlesCtaText:'Artículos gratuitos sobre desarrollo del habla',
     articlesCtaLink:'Leer artículos →',
     srLang:'es-MX',
-    aiPrompt:(type,target,spoken,hint)=>`Eres un asistente cálido de terapia del habla para niños de 4 a 10 años. El niño practicando ${type} intentó: "${target}". El micrófono escuchó: "${spoken}". Consejo: "${hint}". Sé alentador. Estrellas: 3=muy cerca, 2=buen esfuerzo, 1=sigue intentando. Inclínate por 2-3.\nResponde SOLO JSON: {"message":"2 frases cortas de aliento EN ESPAÑOL","tip":"un consejo de pronunciación EN ESPAÑOL","stars":2,"celebEmoji":"🎉"}`,
+    noSpeechTitle:'¡No te escuché! 🙉',
+    noSpeechMsg:'Acércate un poquito al micrófono e intenta otra vez.',
+    practiceMsg:'¡Buena práctica! Lo dijiste sin micrófono. 🎤',
   }
 };
 
@@ -500,23 +488,42 @@ const SENTENCES = {
 };
 
 // ═══════════════════════════════════════════════════════════════════════════
-//   OFFLINE FEEDBACK
+//   FEEDBACK — messages by stars earned (1–3). Stars come from comparing the
+//   transcript with the target word ON-DEVICE; nothing leaves the phone.
 // ═══════════════════════════════════════════════════════════════════════════
-const OFFLINE = {
-  en: [
-    { message:"Awesome try! You're getting better every time. ⭐", tip:'Say it slowly, one sound at a time.', stars:3, celebEmoji:'🌟' },
-    { message:'Way to go! Your hard work is paying off!', tip:'Try saying it in front of a mirror.', stars:2, celebEmoji:'🎉' },
-    { message:"You're a superstar! Keep it up!", tip:'Take a deep breath before you speak.', stars:3, celebEmoji:'⭐' },
-    { message:'Great job! That was a really good try.', tip:'Listen carefully — does it sound right? Try once more!', stars:2, celebEmoji:'🎊' },
-    { message:'Wonderful! Every practice makes you stronger.', tip:'Slow down and feel where your tongue and lips go.', stars:3, celebEmoji:'💪' },
-  ],
-  es: [
-    { message:'¡Buen intento! Cada vez lo haces mejor. ⭐', tip:'Dilo despacio, un sonido a la vez.', stars:3, celebEmoji:'🌟' },
-    { message:'¡Muy bien! ¡Tu esfuerzo está dando resultado!', tip:'Mírate en un espejo mientras lo dices.', stars:2, celebEmoji:'🎉' },
-    { message:'¡Eres una superestrella! ¡Sigue así!', tip:'Respira profundo antes de hablar.', stars:3, celebEmoji:'⭐' },
-    { message:'¡Excelente! Fue un intento muy bueno.', tip:'¿Te oíste bien? ¡Inténtalo otra vez!', stars:2, celebEmoji:'🎊' },
-    { message:'¡Maravilloso! Con cada práctica te haces más fuerte.', tip:'Despacio — siente dónde van tu lengua y tus labios.', stars:3, celebEmoji:'💪' },
-  ]
+const FEEDBACK = {
+  en: {
+    3: [
+      { message:'Wow, that was super clear! You nailed it! ⭐', tip:'Try saying it a little faster now — you earned it!', celebEmoji:'🌟' },
+      { message:"Perfect! You're a superstar! Keep it up!", tip:'Teach this word to someone in your family!', celebEmoji:'🎉' },
+      { message:'Amazing! That sounded just right!', tip:'Ready for a harder word? Tap Next!', celebEmoji:'🏆' },
+    ],
+    2: [
+      { message:'So close! That was a really good try.', tip:'Say it slowly, one sound at a time.', celebEmoji:'💪' },
+      { message:'Great effort! You almost had it!', tip:'Try saying it in front of a mirror.', celebEmoji:'🎊' },
+      { message:"Nice work! You're getting better every time.", tip:'Take a deep breath before you speak.', celebEmoji:'😄' },
+    ],
+    1: [
+      { message:"Good try! This one is tricky — let's practice it again.", tip:'Slow down and feel where your tongue and lips go.', celebEmoji:'🌱' },
+      { message:'Keep going! Every practice makes you stronger.', tip:'Tap the tip button to see how to make this sound.', celebEmoji:'🐢' },
+    ],
+  },
+  es: {
+    3: [
+      { message:'¡Guau, qué claro lo dijiste! ¡Lo lograste! ⭐', tip:'Ahora intenta decirlo un poquito más rápido. ¡Te lo ganaste!', celebEmoji:'🌟' },
+      { message:'¡Perfecto! ¡Eres una superestrella!', tip:'¡Enséñale esta palabra a alguien de tu familia!', celebEmoji:'🎉' },
+      { message:'¡Increíble! ¡Sonó muy bien!', tip:'¿Listo para una más difícil? ¡Toca Siguiente!', celebEmoji:'🏆' },
+    ],
+    2: [
+      { message:'¡Casi casi! Fue un intento muy bueno.', tip:'Dilo despacio, un sonido a la vez.', celebEmoji:'💪' },
+      { message:'¡Buen esfuerzo! ¡Ya casi lo tienes!', tip:'Mírate en un espejo mientras lo dices.', celebEmoji:'🎊' },
+      { message:'¡Muy bien! Cada vez lo haces mejor.', tip:'Respira profundo antes de hablar.', celebEmoji:'😄' },
+    ],
+    1: [
+      { message:'¡Buen intento! Esta es difícil — vamos a practicarla otra vez.', tip:'Despacio — siente dónde van tu lengua y tus labios.', celebEmoji:'🌱' },
+      { message:'¡Sigue así! Con cada práctica te haces más fuerte.', tip:'Toca el botón de consejo para ver cómo hacer este sonido.', celebEmoji:'🐢' },
+    ],
+  }
 };
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -546,38 +553,54 @@ function save() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-//                          API
+//                          SCORING (100% on-device)
 // ═══════════════════════════════════════════════════════════════════════════
-function offlineFeedback(lang) {
-  const arr = OFFLINE[lang];
-  return arr[Math.floor(Math.random() * arr.length)];
+function normalizeText(s) {
+  return s.toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z 0-9]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
-async function getAIFeedback(lang, type, target, hint, spoken) {
-  if (!ANTHROPIC_API_KEY || ANTHROPIC_API_KEY === 'sk-ant-YOUR_KEY_HERE') {
-    return offlineFeedback(lang);
+function levenshtein(a, b) {
+  const m = a.length, n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) {
+      cur[j] = Math.min(
+        prev[j] + 1,
+        cur[j - 1] + 1,
+        prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+      );
+    }
+    prev = cur;
   }
-  try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': ANTHROPIC_API_KEY,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true',
-      },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 300,
-        messages: [{ role:'user', content: T[lang].aiPrompt(type, target, spoken, hint) }],
-      }),
-    });
-    const data = await r.json();
-    const raw = data.content?.find(b => b.type === 'text')?.text || '';
-    return JSON.parse(raw.replace(/```json|```/g, '').trim());
-  } catch (e) {
-    return offlineFeedback(lang);
-  }
+  return prev[n];
+}
+
+function scoreAttempt(target, spoken) {
+  const t = normalizeText(target);
+  const s = normalizeText(spoken || '');
+  if (!s) return 0;
+  if (s === t || s.includes(t)) return 3;
+  const sim = 1 - levenshtein(t, s) / Math.max(t.length, s.length);
+  if (sim >= 0.75) return 3;
+  if (sim >= 0.45) return 2;
+  return 1;
+}
+
+function feedbackFor(lang, stars) {
+  const arr = FEEDBACK[lang][stars] || FEEDBACK[lang][1];
+  const fb = arr[Math.floor(Math.random() * arr.length)];
+  return { ...fb, stars };
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -687,7 +710,7 @@ function renderHome() {
       <button class="btn btn-secondary" onclick="go('progress')">${t.progressBtn}</button>
       
       <p class="footer">
-        Powered by AI · ${state.lang === 'es' ? 'Español e Inglés' : 'English & Spanish'}
+        ${state.lang === 'es' ? 'Hecho con ❤️ · Español e Inglés' : 'Made with ❤️ · English & Spanish'}
         <br>
         <a href="${articlesPath}">${t.articlesCtaLink}</a><br><br><a href="privacy.html" style="font-size:10px;color:#bbb">Privacidad</a> · <a href="terms.html" style="font-size:10px;color:#bbb">Términos</a>
       </p>
@@ -771,7 +794,7 @@ function renderPractice() {
               onclick="${state.isRecording ? 'stopRecording()' : 'startRecording()'}">
         ${state.isRecording ? t.listening : t.tapSpeak}
       </button>
-      <button class="demo-btn" onclick="submitSpeech('${item.w.replace(/'/g, "\\'")}')">${t.demoMode}</button>
+      <button class="demo-btn" onclick="submitPractice()">${t.demoMode}</button>
       <p class="instructions">${t.instructions}</p>
     </div>`;
 }
@@ -808,7 +831,7 @@ function renderResult() {
         <p class="message">${fb.message}</p>
         ${state.spoken && state.spoken.toLowerCase() !== item.w.toLowerCase() ? `
           <div class="heard-row">
-            ${t.heard}: <strong>"${state.spoken}"</strong> · ${t.target}: <strong>"${item.w}"</strong>
+            ${t.heard}: <strong>"${esc(state.spoken)}"</strong> · ${t.target}: <strong>"${item.w}"</strong>
           </div>
         ` : ''}
       </div>
@@ -960,11 +983,9 @@ function stopWaveAnim() {
 }
 
 function startRecording() {
-  const items = getItemList();
-  const target = items[state.wordIdx].w;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) {
-    submitSpeech(target);
+    submitPractice();
     return;
   }
   recognition = new SR();
@@ -977,15 +998,16 @@ function startRecording() {
     stopWaveAnim();
     submitSpeech(text);
   };
-  recognition.onerror = () => {
+  recognition.onerror = (e) => {
     state.isRecording = false;
     stopWaveAnim();
-    submitSpeech(target);
+    if (e.error === 'no-speech' || e.error === 'aborted') submitSpeech('');
+    else submitPractice();
   };
   recognition.onend = () => {
     state.isRecording = false;
     stopWaveAnim();
-    render();
+    if (state.screen === 'practice') render();
   };
   try {
     recognition.start();
@@ -993,7 +1015,7 @@ function startRecording() {
     render();
     setTimeout(startWaveAnim, 100);
   } catch (e) {
-    submitSpeech(target);
+    submitPractice();
   }
 }
 
@@ -1004,20 +1026,36 @@ function stopRecording() {
   render();
 }
 
-async function submitSpeech(spoken) {
+function submitSpeech(spoken) {
   state.spoken = spoken;
-  state.isLoading = true;
   state.screen = 'result';
-  render();
   const items = getItemList();
   const item = items[state.wordIdx];
-  const moduleType = state.module === 'sounds' ? state.cat.label : (state.module === 'twisters' ? 'tongue twister' : 'sentence');
-  const fb = await getAIFeedback(state.lang, moduleType, item.w, state.cat.hint, spoken);
+  const stars = scoreAttempt(item.w, spoken);
+  if (stars === 0) {
+    // Nothing heard: friendly retry, no stars counted
+    const t = T[state.lang];
+    state.feedback = { message: `${t.noSpeechTitle} ${t.noSpeechMsg}`, tip: state.cat.hint, stars: 0, celebEmoji: '🙉' };
+    render();
+    return;
+  }
+  finishAttempt(feedbackFor(state.lang, stars));
+}
+
+// Practice without microphone (demo button, unsupported browser, mic denied)
+function submitPractice() {
+  state.spoken = null;
+  state.screen = 'result';
+  const fb = feedbackFor(state.lang, 2);
+  fb.message = T[state.lang].practiceMsg;
+  finishAttempt(fb);
+}
+
+function finishAttempt(fb) {
   state.feedback = fb;
   state.totalStars += fb.stars;
   state.wordsDone += 1;
   state.catProg[state.cat.id] = Math.min(3, (state.catProg[state.cat.id] || 0) + (fb.stars >= 2 ? 1 : 0));
-  state.isLoading = false;
   save();
   render();
 }

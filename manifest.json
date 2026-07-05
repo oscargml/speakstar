@@ -1,8 +1,10 @@
 {
   "name": "HablaEstrella · SpeakStar — Terapia del Habla",
   "short_name": "HablaEstrella",
-  "description": "App bilingüe (español/inglés) de terapia del habla para niños. Practica sonidos, trabalenguas y frases con retroalimentación AI.",
-  "start_url": "./index.html",
+  "description": "App bilingüe (español/inglés) de terapia del habla para niños. Practica sonidos, trabalenguas y frases con retroalimentación al instante.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#FFF9F0",
